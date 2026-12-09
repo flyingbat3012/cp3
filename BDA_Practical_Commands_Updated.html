@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BDA Practical</title>
+<style>
+:root{--line:#c9c9c9;--bar:#f0f0f0;--sel:#75aadb}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#000;font:13px/1.4 "Segoe UI",Tahoma,sans-serif}
+.titlebar{background:#f4f6dc;padding:6px 10px;display:flex;align-items:center;gap:8px;font-size:14px;border-bottom:1px solid #dcdcc0}
+.logo{width:18px;height:18px;border-radius:50%;background:var(--sel);color:#fff;font-weight:700;font-size:11px;display:grid;place-items:center}
+.menubar{padding:5px 10px;font-size:14px;display:flex;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav{position:sticky;top:0;z-index:5;background:var(--bar);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap}
+nav button{border:0;border-right:1px solid var(--line);background:transparent;color:#333;padding:7px 16px;cursor:pointer;font:inherit}
+nav button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:inset 0 2px 0 var(--sel)}
+main{max-width:1100px;margin:0 auto;padding:6px 12px 50px}
+article{border:1px solid var(--line);margin:8px 0}
+.tabbar{background:var(--bar);display:flex;align-items:center;gap:10px;padding-right:8px}
+.tabbar .t{background:#fff;padding:7px 14px;border-right:1px solid var(--line);font-weight:600;white-space:nowrap;box-shadow:inset 0 2px 0 var(--sel)}
+.tabbar .d{flex:1;color:#444}
+.tag{color:#666;font-size:12px;white-space:nowrap}
+button.cp,.lab button{border:1px solid #b5b5b5;background:linear-gradient(#fff,#e6e6e6);border-radius:3px;padding:2px 10px;cursor:pointer;font:inherit;color:#000;white-space:nowrap}
+button.ok{background:#d9f0d9!important;border-color:#6aaa6a!important}
+.lab{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#f7f7f7;border-top:1px solid var(--line);border-bottom:1px solid #e2e2e2;padding:4px 8px;color:#444;font-size:12px}
+.tabbar+.lab{border-top:0}
+.code{display:flex;overflow-x:auto;background:#fff}
+.gut{background:#f0f0f0;color:#8a8a8a;text-align:right;padding:6px 8px;border-right:1px solid #ddd;user-select:none;white-space:pre;font:13px/1.5 Consolas,"Courier New",monospace}
+pre{margin:0;padding:6px 12px;flex:1;min-width:max-content;font:13px/1.5 Consolas,"Courier New",monospace;color:#000}
+button:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+.hide{display:none}
+.body{display:none}.open .body{display:block}
+.tabbar button.tg{margin-left:auto}
+nav button.super{border:1px solid #b5b5b5;border-radius:3px;margin:4px 4px;padding:3px 14px;background:linear-gradient(#fff,#e6e6e6);font-weight:600}
+nav button.super:first-of-type{}nav button.super.ok{background:#d9f0d9;border-color:#6aaa6a}
+</style>
+</head>
+<body>
+<div class="titlebar"><span class="logo">R</span>RStudio</div>
+<div class="menubar"><span>File</span><span>Edit</span><span>Code</span><span>View</span><span>Plots</span><span>Session</span><span>Build</span><span>Debug</span><span>Profile</span><span>Tools</span><span>Help</span></div>
+<nav id="nav"></nav>
+<main id="list"></main>
+<script>
+const Q=[
+{n:"Q1 and Q12",t:"R",title:"Employee data frame with salary (5 employees)",b:[["RStudio Console",String.raw`emp <- data.frame(id = c(1,2,3,4,5), name = c("Avinash","Krishna","Pranav","Pratik","Amit"), salary = c(84000,90000,76000,77000,65000))
+print(emp)`]]},
+{n:"Q2",t:"R",title:"Function in a script, source it, print multiples",b:[["New R Script, save as multiples.R",String.raw`multiples <- function(n) {
+  for (i in 1:10) {
+    print(n * i)
+  }
+}`],["Console (Session > Set Working Directory > To Source File Location first)",String.raw`source("multiples.R")
+multiples(5)`]]},
+{n:"Q3",t:"R",title:"Two data frames, merge and print",b:[["RStudio Console",String.raw`df1 <- data.frame(rollno = c(1,2,3), name = c("Avinash","Krishna","Pranav"), class = c("TE","TE","TE"))
+df2 <- data.frame(rollno = c(1,2,3), subject = c("BDA","DWM","AI"), marks = c(80,75,90))
+result <- merge(df1, df2, by = "rollno")
+print(result)`]]},
+{n:"Q4",t:"Cloudera VM",title:"Hive table, load data, display employee records",b:[["Terminal: create the data file",String.raw`cd ~/Desktop
+printf "101,Avinash,comp,84000\n102,krishna,comp,90000\n103,pranav,ece,76000\n104,pratik,comp,77000\n" > employee.text
+hive`],["Hive shell (every line ends with ;)",String.raw`CREATE DATABASE IF NOT EXISTS db;
+USE db;
+DROP TABLE IF EXISTS Employee;
+CREATE TABLE Employee(empID INT, name STRING, department STRING, salary INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',';
+LOAD DATA LOCAL INPATH '/home/cloudera/Desktop/employee.text' INTO TABLE Employee;
+SELECT * FROM Employee;`]]},
+{n:"Q5",t:"Cloudera VM",title:"Hive table with partition country='AUS'",b:[["Terminal: create the data file",String.raw`cd ~/Desktop
+printf "101,Avinash,84000\n103,pranav,76000\n" > emp_AUS.text
+hive`],["Hive shell",String.raw`USE db;
+DROP TABLE IF EXISTS Employee_Part;
+CREATE TABLE Employee_Part(empID INT, name STRING, salary INT) PARTITIONED BY (country STRING) ROW FORMAT DELIMITED FIELDS TERMINATED BY ',';
+ALTER TABLE Employee_Part ADD PARTITION (country='AUS');
+LOAD DATA LOCAL INPATH '/home/cloudera/Desktop/emp_AUS.text' INTO TABLE Employee_Part PARTITION (country='AUS');
+SHOW PARTITIONS Employee_Part;
+SELECT * FROM Employee_Part;`]]},
+{n:"Q6",t:"Cloudera VM",title:"Hadoop basic commands",b:[["Terminal: setup and local files",String.raw`cd ~/Desktop
+echo "Avinash Avhale" > test.txt
+echo "Hello Hadoop" > test1.txt
+echo "Big Data Lab" > test3.txt
+hdfs dfsadmin -safemode get
+hdfs dfsadmin -safemode leave
+hadoop fs -usage ls
+hadoop fs -ls /`],["Terminal: create, upload, move from local, usage",String.raw`hadoop fs -mkdir /user/cloudera/Avinash
+hadoop fs -copyFromLocal test.txt /user/cloudera/Avinash
+hadoop fs -put test1.txt /user/cloudera/Avinash
+hadoop fs -moveFromLocal test3.txt /user/cloudera/Avinash
+ls
+hadoop fs -ls /user/cloudera/Avinash
+hadoop fs -du /user/cloudera/Avinash
+hadoop fs -df
+hadoop fs -expunge`],["Terminal: copy, move, delete, tail",String.raw`hadoop fs -mkdir /user/cloudera/Avinash1
+hadoop fs -cp /user/cloudera/Avinash/test.txt /user/cloudera/Avinash1
+hadoop fs -ls /user/cloudera/Avinash1
+hadoop fs -mv /user/cloudera/Avinash/test1.txt /user/cloudera/Avinash1/
+hadoop fs -ls /user/cloudera/Avinash
+hadoop fs -rm /user/cloudera/Avinash/test.txt
+hadoop fs -tail /user/cloudera/Avinash/test3.txt
+hadoop fs -rm -R /user/cloudera/Avinash1
+hadoop fs -ls /user/cloudera`]]},
+{n:"Q18",t:"Cloudera VM",title:"HDFS: make folder, add file, view it, create BACKUP folder, copy file into it, view backup",b:[["Terminal: make local file and folder, put file in folder, view it",String.raw`cd ~/Desktop
+hdfs dfsadmin -safemode leave
+echo "This is my important file" > myfile.txt
+hadoop fs -mkdir /user/cloudera/MyFolder
+hadoop fs -put myfile.txt /user/cloudera/MyFolder
+hadoop fs -ls /user/cloudera/MyFolder
+hadoop fs -cat /user/cloudera/MyFolder/myfile.txt`],["Terminal: make BACKUP folder, copy file from MyFolder to BACKUP, see what is written in it",String.raw`hadoop fs -mkdir /user/cloudera/BACKUP
+hadoop fs -cp /user/cloudera/MyFolder/myfile.txt /user/cloudera/BACKUP
+hadoop fs -ls /user/cloudera/BACKUP
+hadoop fs -cat /user/cloudera/BACKUP/myfile.txt`]]},
+{n:"Q7",t:"MongoDB",title:"Create and insert a post (social media)",b:[["mongosh or Compass shell",String.raw`use socialmedia
+db.createCollection("posts")
+db.posts.insertOne({ user: "avinash", content: "Hello world, my first post", likes: 0, comments: [], date: new Date() })
+db.posts.insertMany([{ user: "krishna", content: "Learning MongoDB", likes: 5, comments: [], date: new Date() }, { user: "pranav", content: "Exam tomorrow", likes: 2, comments: [], date: new Date() }])
+db.posts.find()`]]},
+{n:"Q8",t:"MongoDB",title:"Create and update a post (run Q7 first)",b:[["mongosh or Compass shell",String.raw`use socialmedia
+db.posts.updateOne({ user: "avinash" }, { $set: { content: "Edited: Hello MongoDB" } })
+db.posts.updateOne({ user: "avinash" }, { $inc: { likes: 1 } })
+db.posts.updateOne({ user: "avinash" }, { $push: { comments: "Nice post!" } })
+db.posts.find({ user: "avinash" })`]]},
+{n:"Q9",t:"Python",title:"Flajolet-Martin (FM) algorithm",b:[["fm.py",String.raw`stream = [1, 3, 2, 1, 2, 3, 4, 3, 1, 2, 3, 1]
+
+def h(x):
+    return (3 * x + 1) % 32
+
+def trailing_zeros(n):
+    if n == 0:
+        return 0
+    count = 0
+    while n % 2 == 0:
+        n = n // 2
+        count += 1
+    return count
+
+max_zeros = 0
+for x in stream:
+    hv = h(x)
+    tz = trailing_zeros(hv)
+    print(x, "hash =", hv, "binary =", bin(hv)[2:], "trailing zeros =", tz)
+    if tz > max_zeros:
+        max_zeros = tz
+
+print("R =", max_zeros)
+print("Estimated distinct elements =", 2 ** max_zeros)
+print("Actual distinct elements =", len(set(stream)))`]]},
+{n:"Q10",t:"Python",title:"Bloom filter: check if items are present",b:[["bloom.py",String.raw`m = 20
+bits = [0] * m
+
+def hashes(s):
+    h1 = sum(ord(c) for c in s) % m
+    h2 = sum(ord(c) * (i + 1) for i, c in enumerate(s)) % m
+    h3 = (len(s) * 7 + ord(s[0])) % m
+    return [h1, h2, h3]
+
+def add(s):
+    for i in hashes(s):
+        bits[i] = 1
+
+def check(s):
+    return all(bits[i] == 1 for i in hashes(s))
+
+for w in ["apple", "banana", "mango"]:
+    add(w)
+print("Bit array:", bits)
+
+for w in ["apple", "banana", "mango", "grape", "kiwi", "orange"]:
+    if check(w):
+        print(w, "-> probably present")
+    else:
+        print(w, "-> definitely not present")`]]},
+{n:"Q11",t:"Cloudera VM",title:"Word count using MapReduce",b:[["Terminal: input file and HDFS",String.raw`cd ~/Desktop
+printf "hello hadoop hello big data\nbig data is big\n" > words.txt
+hadoop fs -mkdir /user/cloudera/wc_input
+hadoop fs -put words.txt /user/cloudera/wc_input
+hadoop fs -ls /user/cloudera/wc_input`],["Terminal: built-in examples jar (find the exact jar name first)",String.raw`ls /usr/lib/hadoop-mapreduce/ | grep examples
+hadoop jar /usr/lib/hadoop-mapreduce/hadoop-mapreduce-examples.jar wordcount /user/cloudera/wc_input /user/cloudera/wc_output
+hadoop fs -ls /user/cloudera/wc_output
+hadoop fs -cat /user/cloudera/wc_output/part-r-00000`],["Terminal: your own jar from Exp 5 (output folder must be new)",String.raw`hadoop jar /home/cloudera/workspace/wordc.jar wc.wordcount1 /user/cloudera/wc_input/words.txt output2
+hadoop fs -cat /user/cloudera/output2/part-00000`],["Eclipse: package wc, class wordcount1 (add the two hadoop jars to Build Path, export as wordc.jar)",String.raw`package wc;
+import java.io.IOException;
+import java.util.Iterator;
+import java.util.StringTokenizer;
+import org.apache.hadoop.fs.Path;
+import org.apache.hadoop.io.IntWritable;
+import org.apache.hadoop.io.LongWritable;
+import org.apache.hadoop.io.Text;
+import org.apache.hadoop.mapred.*;
+
+public class wordcount1 {
+  public static class Map extends MapReduceBase implements Mapper<LongWritable, Text, Text, IntWritable> {
+    private final static IntWritable one = new IntWritable(1);
+    private Text word = new Text();
+    public void map(LongWritable key, Text value, OutputCollector<Text, IntWritable> output, Reporter reporter) throws IOException {
+      StringTokenizer tokenizer = new StringTokenizer(value.toString());
+      while (tokenizer.hasMoreTokens()) {
+        word.set(tokenizer.nextToken());
+        output.collect(word, one);
+      }
+    }
+  }
+  public static class Reduce extends MapReduceBase implements Reducer<Text, IntWritable, Text, IntWritable> {
+    public void reduce(Text key, Iterator<IntWritable> values, OutputCollector<Text, IntWritable> output, Reporter reporter) throws IOException {
+      int sum = 0;
+      while (values.hasNext()) { sum += values.next().get(); }
+      output.collect(key, new IntWritable(sum));
+    }
+  }
+  public static void main(String[] args) throws Exception {
+    JobConf conf = new JobConf(wordcount1.class);
+    conf.setJobName("wordcount");
+    conf.setOutputKeyClass(Text.class);
+    conf.setOutputValueClass(IntWritable.class);
+    conf.setMapperClass(Map.class);
+    conf.setCombinerClass(Reduce.class);
+    conf.setReducerClass(Reduce.class);
+    conf.setInputFormat(TextInputFormat.class);
+    conf.setOutputFormat(TextOutputFormat.class);
+    FileInputFormat.setInputPaths(conf, new Path(args[0]));
+    FileOutputFormat.setOutputPath(conf, new Path(args[1]));
+    JobClient.runJob(conf);
+  }
+}`]]},
+{n:"Q13",t:"R",title:"List of heterogeneous data",b:[["RStudio Console",String.raw`mylist <- list(c("a","b","c"), c(10,20,30), c(TRUE,FALSE,TRUE))
+print(mylist)`]]},
+{n:"Q14",t:"R",title:"Bell curve of a random normal distribution",b:[["RStudio Console",String.raw`x <- rnorm(1000)
+hist(x, probability = TRUE, main = "Bell Curve of Normal Distribution", xlab = "Value", col = "lightblue")
+lines(density(x), col = "red", lwd = 2)`]]},
+{n:"Q15",t:"R",title:"Bar plot of five subjects' marks",b:[["RStudio Console",String.raw`marks <- c(80, 75, 90, 65, 85)
+subjects <- c("BDA", "DWM", "AI", "CN", "SE")
+barplot(marks, names.arg = subjects, col = "blue", main = "Marks of Five Subjects", xlab = "Subject", ylab = "Marks")`]]},
+{n:"Q19",t:"R",title:"Bar graph with bell curve drawn on the same graph",b:[["RStudio Console: bar graph + bell curve combined",String.raw`marks <- c(80, 75, 90, 65, 85)
+subjects <- c("BDA", "DWM", "AI", "CN", "SE")
+bp <- barplot(marks, names.arg = subjects, col = "lightblue", ylim = c(0, 120), main = "Bar Graph with Bell Curve", xlab = "Subject", ylab = "Marks")
+x <- seq(min(bp) - 1, max(bp) + 1, length.out = 200)
+y <- dnorm(x, mean = mean(bp), sd = sd(bp))
+y <- y * max(marks) / max(y)
+lines(x, y, col = "red", lwd = 3)`],["RStudio Console: histogram bars + normal bell curve (data based version)",String.raw`x <- rnorm(1000, mean = 50, sd = 10)
+hist(x, probability = TRUE, col = "lightblue", main = "Histogram with Bell Curve", xlab = "Value")
+curve(dnorm(x, mean = mean(x), sd = sd(x)), add = TRUE, col = "red", lwd = 3)`]]},
+{n:"Q16",t:"R",title:"Matrices: 5x4, 3x3 by rows with labels, 2x2 by columns with labels",b:[["RStudio Console",String.raw`m1 <- matrix(1:20, nrow = 5, ncol = 4)
+print(m1)
+m2 <- matrix(1:9, nrow = 3, ncol = 3, byrow = TRUE, dimnames = list(c("r1","r2","r3"), c("c1","c2","c3")))
+print(m2)
+m3 <- matrix(1:4, nrow = 2, ncol = 2, byrow = FALSE, dimnames = list(c("a","b"), c("x","y")))
+print(m3)`]]},
+{n:"Q17",t:"R",title:"Sequence 20 to 50, mean of 20 to 60, sum of 51 to 91",b:[["RStudio Console",String.raw`x <- 20:50
+print(x)
+mean(20:60)
+sum(51:91)`]]},
+{n:"Exp 10",t:"R",title:"Extra: data processing and ggplot2 on the Superstore CSV",b:[["RStudio Console (pick the CSV in the file window)",String.raw`library(ggplot2)
+data <- read.csv(file.choose())
+head(data)
+str(data)
+summary(data)
+sum(is.na(data))
+names(data)
+ggplot(data, aes(x = Category)) + geom_bar(fill = "steelblue") + ggtitle("Products by Category")
+ggplot(data, aes(x = Sales, y = Profit)) + geom_point(color = "red") + ggtitle("Sales vs Profit")
+ggplot(data, aes(x = Sales)) + geom_histogram(fill = "green", bins = 20) + ggtitle("Sales Distribution")`]]}
+];
+
+function copy(text,btn,label){
+  const done=()=>{const o=btn.textContent;btn.textContent="Copied";btn.classList.add("ok");setTimeout(()=>{btn.textContent=label;btn.classList.remove("ok")},1400)};
+  const fb=()=>{const a=document.createElement("textarea");a.value=text;a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}document.body.removeChild(a);done()};
+  if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,fb)}else{fb()}
+}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+
+const list=document.getElementById("list");
+Q.forEach(q=>{
+  const a=el("article");a.dataset.t=q.t;
+  const top=el("div","tabbar");
+  top.append(el("span","t",q.n),el("span","d",q.title));
+  const all=el("button","cp","Copy question");
+  all.onclick=()=>copy(q.b.map(x=>x[1]).join("\n\n"),all,"Copy question");
+  const tg=el("button","cp tg","Show code");
+  tg.onclick=()=>{const o=a.classList.toggle("open");tg.textContent=o?"Hide code":"Show code"};
+  top.append(tg,all);a.append(top);
+  const body=el("div","body");
+  q.b.forEach(x=>{
+    const l=el("div","lab");l.append(el("span","",x[0]));
+    const w=el("div","code"),n=x[1].split("\n").length;
+    w.append(el("div","gut",Array.from({length:n},(_,i)=>i+1).join("\n")),el("pre","",x[1]));
+    body.append(l,w);
+  });
+  a.append(body);
+  list.append(a);
+});
+
+const nav=document.getElementById("nav");let cur="All";
+["All","Cloudera VM","R","MongoDB","Python"].forEach((f,i)=>{
+  const b=el("button","",f);b.setAttribute("aria-pressed",i===0);
+  b.onclick=()=>{
+    cur=f;nav.querySelectorAll("button:not(.super)").forEach(x=>x.setAttribute("aria-pressed",x===b));
+    list.querySelectorAll("article").forEach(a=>a.classList.toggle("hide",f!=="All"&&a.dataset.t!==f));
+  };
+  nav.append(b);
+});
+const sup=el("button","super","Copy all");
+sup.title="Copies every question shown under the current filter";
+sup.onclick=()=>copy(Q.filter(q=>cur==="All"||q.t===cur).map(q=>"# ===== "+q.n+": "+q.title+" ("+q.t+") =====\n"+q.b.map(x=>x[1]).join("\n\n")).join("\n\n\n"),sup,"Copy all");
+const all2=el("button","super","Show all code");all2.style.marginLeft="auto";
+all2.onclick=()=>{const o=all2.textContent==="Show all code";list.querySelectorAll("article").forEach(a=>{a.classList.toggle("open",o);a.querySelector(".tg").textContent=o?"Hide code":"Show code"});all2.textContent=o?"Hide all code":"Show all code"};
+nav.append(all2,sup);
+</script>
+</body>
+</html>
